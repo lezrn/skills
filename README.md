@@ -33,7 +33,13 @@ Content-Type: application/json
 ### Option 2 — You have the `lezrn` MCP server connected (Claude.ai, Claude Desktop, ChatGPT MCP)
 Call the BYO-LLM tools directly (`save_course`, `save_lesson`, `save_quiz`, `save_arena`, `save_five_whys`, `make_flashcards`, `save_mindmap`, `save_palace`, `save_notes`, `save_study_tool`, plus `list_courses`, `reviews_due`, `review_card`, `grade_answer`). Remote MCP URL: `https://gbpozkmmnbfwomvhscfq.supabase.co/functions/v1/mcp`.
 
-### Option 3 — You are in a chat app that CANNOT make outbound POST requests (standard Gemini, ChatGPT, Claude.ai without MCP, Grok, DeepSeek, Perplexity)
+### Option 3 — You have a browser tool (ChatGPT Agent / Operator, Claude in Chrome / Computer Use, Perplexity Comet, Antigravity browser)
+You can automate the import end to end for the user:
+1. Build ONE JSON object matching the `/bundle` schema below.
+2. Navigate to **https://lezrn.com/s/import**, enter the JSON into the textarea (`#lezrn-bundle-input`), and click **Open in lezrn**.
+3. Wait for it to redirect to the live workspace (`https://lezrn.com/s/try/<token>` or `/library/topic/<id>`) and hand that clickable URL back to the user!
+
+### Option 4 — You are in a chat app with NO shell, NO HTTP POST, NO MCP, and NO browser tool (standard Gemini, plain ChatGPT/Claude, Grok, DeepSeek, Perplexity)
 Do **not** fail trying to run `curl` or ask the user to install anything. Instead:
 1. Author **ONE single fenced `json` code block** matching the `/bundle` schema below (pick the `course` + up to 3 highest-value study items for what the user asked: `lesson`, `quiz`, `arena`, `five_whys`, `flashcards`, `mindmap`, `palace`, `notes`, or a self-contained HTML `tool`).
 2. Right underneath the JSON block, tell the user:
