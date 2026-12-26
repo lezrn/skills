@@ -22,6 +22,7 @@ Set `LEZRN_API_URL` to point at a local or staging Supabase instance.
 | Method & Path | Purpose | Guest? |
 |---|---|---|
 | `GET /status` | Service info and current guest limits | Yes |
+| `POST /bundle` | Publish a course + up to 3 study items (or standalone `tool` / `flashcards` / `quiz`) in a single call | Yes (1st course) |
 | `POST /courses` | Create a course spine (chapters, lessons, ideas) | Yes (1st course) |
 | `GET /courses` | List saved courses in the user's library | Sign-in required |
 | `GET /courses/:id` | Read course chapters, lessons, and ideas | Yes (own draft) |
@@ -214,6 +215,8 @@ Scope: pass `lesson_id`, or `chapter_id`, or omit both for a whole-course quiz.
 ```
 
 ### 4. Flashcards (`POST /courses/:id/flashcards`)
+
+Supports 1 to 200 atomic flashcards per deck.
 
 ```json
 {
