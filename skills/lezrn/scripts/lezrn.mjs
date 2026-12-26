@@ -101,9 +101,13 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
       'save-lesson <courseId> [--file lesson.json]',
       'save-quiz <courseId> [--file quiz.json]',
       'grade-answer <courseId> [--file answer.json]',
+      'save-arena <courseId> [--file arena.json]',
+      'save-five-whys <courseId> [--file fivewhys.json]',
       'save-flashcards <courseId> [--file cards.json]',
       'save-mindmap <courseId> [--file mindmap.json]',
+      'save-palace <courseId> [--file palace.json]',
       'save-notes <courseId> [--file notes.json]',
+      'save-tool [--course <courseId>] [--file tool.json]',
       'reviews-due [--course <courseId>] [--limit <n>]',
       'review-card <courseId> <ideaId> <forgot|hard|good|easy>',
       'auth-start [--label "Claude Code"]',
@@ -206,6 +210,49 @@ try {
       if (!id) emit({ ok: false, error: 'missing_course_id' }, 1);
       const payload = readJsonInput(flags.file);
       const { status, data } = await api('POST', `/courses/${encodeURIComponent(id)}/notes`, payload, session);
+      emit(data, status >= 400 ? 1 : 0);
+      break;
+    }
+
+    case 'save-five-whys': {
+      const id = pos[0] || session.last_course_id;
+      if (!id) emit({ ok: false, error: 'missing_course_id' }, 1);
+      const payload = readJsonInput(flags.file);
+      const { status, data } = await api('POST', `/courses/${encodeURIComponent(id)}/five-whys`, payload, session);
+      emit(data, status >= 400 ? 1 : 0);
+      break;
+    }
+
+    case 'save-arena': {
+      const id = pos[0] || session.last_course_id;
+      if (!id) emit({ ok: false, error: 'missing_course_id' }, 1);
+      const payload = readJsonInput(flags.file);
+      const { status, data } = await api('POST', `/courses/${encodeURIComponent(id)}/arena`, payload, session);
+      emit(data, status >= 400 ? 1 : 0);
+      break;
+    }
+
+    case 'save-palace': {
+      const id = pos[0] || session.last_course_id;
+      if (!id) emit({ ok: false, error: 'missing_course_id' }, 1);
+      const payload = readJsonInput(flags.file);
+      const { status, data } = await api('POST', `/courses/${encodeURIComponent(id)}/palace`, payload, session);
+      emit(data, status >= 400 ? 1 : 0);
+      break;
+    }
+
+    case 'save-tool': {
+      const payload = readJsonInput(flags.file);
+      const courseId = flags.course || pos[0];
+      const endpoint = courseId ? `/courses/${encodeURIComponent(courseId)}/tools` : '/tools';
+      const { status, data } = await api('POST', endpoint, payload, session);
+      if (data.ok) {
+        const next = { ...session };
+        if (data.course_id) next.last_course_id = data.course_id;
+        if (data.guest_session) next.guest_session = data.guest_session;
+        if (data.claim_url) next.claim_url = data.claim_url;
+        saveSession(next);
+      }
       emit(data, status >= 400 ? 1 : 0);
       break;
     }

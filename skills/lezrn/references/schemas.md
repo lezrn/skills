@@ -29,9 +29,13 @@ Set `LEZRN_API_URL` to point at a local or staging Supabase instance.
 | `GET /courses/:id/lessons/:lessonId` | Read lesson text | Yes (own draft) |
 | `POST /courses/:id/quizzes` | Publish quiz questions | Yes (counts toward 3-item cap) |
 | `POST /courses/:id/quizzes/grade` | Grade a quiz answer (+ updates FSRS if signed in) | Yes |
+| `POST /courses/:id/arena` | Publish hard-mode Arena challenge questions | Yes (counts toward 3-item cap) |
+| `POST /courses/:id/five-whys` | Publish interactive Five Whys deep-dive chains | Yes (counts toward 3-item cap) |
 | `POST /courses/:id/flashcards` | Publish flashcards | Yes (counts toward 3-item cap) |
 | `POST /courses/:id/mindmaps` | Publish a drawable mind map tree | Yes (counts toward 3-item cap) |
+| `POST /courses/:id/palace` | Place spatial loci into the course's Memory Palace | Yes (counts toward 3-item cap) |
 | `POST /courses/:id/notes` | Publish Markdown study notes | Yes (counts toward 3-item cap) |
+| `POST /tools` | Publish a custom interactive HTML/JS study tool (standalone or attached to guest session) | Yes (counts toward 3-item cap) |
 | `GET /reviews/due` | List ideas due for spaced repetition | Sign-in required |
 | `POST /reviews` | Record review rating (`forgot`, `hard`, `good`, `easy`) | Sign-in required |
 | `POST /auth/start` | Start a standalone sign-in link (`sign_in_url` + `poll_token`) | Yes |
@@ -256,5 +260,66 @@ Scope: pass `lesson_id`, or `chapter_id`, or omit both for a whole-course quiz.
 {
   "lesson_id": "l1",
   "content": "# Glycolysis Summary\n\n- **Location:** Cytosol\n- **Net yield:** 2 ATP, 2 NADH, 2 pyruvate\n- **Key bottleneck:** Regenerating $\\text{NAD}^+$ when oxygen is absent."
+}
+```
+
+### 7. Five Whys deep dive (`POST /courses/:id/five-whys`)
+
+```json
+{
+  "lesson_id": "l1",
+  "chains": [
+    {
+      "concept_id": "c1",
+      "concept_name": "Why cells invest 2 ATP in glycolysis",
+      "levels": [
+        { "why": "Why does glycolysis spend 2 ATP before making any?", "answer": "Adding negatively charged phosphates traps glucose inside the cell and destabilizes the 6-carbon ring." },
+        { "why": "Why does phosphorylation trap glucose in the cell?", "answer": "GLUT transporters only carry uncharged glucose; phosphorylated glucose-6-phosphate cannot exit." },
+        { "why": "Why does the ring need destabilizing to split?", "answer": "The symmetric fructose-1,6-bisphosphate splits cleanly into two 3-carbon intermediates that both enter the payoff phase." }
+      ]
+    }
+  ]
+}
+```
+
+### 8. Hard-mode Arena challenge (`POST /courses/:id/arena`)
+
+Uses the exact same `questions[]` schema as Quizzes, biased toward multi-step application, clinical/real-world transfer, and subtle edge cases.
+
+### 9. Memory Palace spatial loci (`POST /courses/:id/palace`)
+
+Each room maps to a course `chapter_id` (`wall` 0–3 places items around the room).
+
+```json
+{
+  "title": "Cellular Respiration Palace",
+  "rooms": [
+    {
+      "chapter_id": "ch1",
+      "room_name": "The Cytosol Café",
+      "loci": [
+        {
+          "wall": 0,
+          "locus": "Espresso counter",
+          "title": "Hexokinase traps glucose",
+          "hook": "Picture the barista slapping a glowing yellow 'P' padlock onto a 6-sided sugar cube so it can't walk back out the café door.",
+          "recall_cue": "What happens at the espresso counter the moment glucose enters?"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### 10. Custom interactive study tool (`POST /tools` or `POST /courses/:id/tools`)
+
+Runs inside lezrn's double-sandboxed iframe (`default-src 'none'`; inline CSS/JS/SVG/Canvas only; no `<script src>` or external URLs). Use `--lz-*` CSS variables and `window.lezrn.store`.
+
+```json
+{
+  "title": "Cranial Nerves Trainer",
+  "description": "Click each nerve on the diagram, test its function, and drill misses until remembered twice.",
+  "prompt": "Interactive game for the 12 cranial nerves",
+  "html": "<!doctype html><html><head><style>body{margin:0;padding:24px;background:var(--lz-page);color:var(--lz-ink);font:16px/1.5 Inter,sans-serif}</style></head><body><h1>Cranial Nerves</h1><script>/* inline JS using window.lezrn.store */</script></body></html>"
 }
 ```
