@@ -95,6 +95,7 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
     usage: 'node lezrn.mjs <command> [args] [--file path.json]',
     commands: [
       'status',
+      'bundle [--file bundle.json]',
       'create-course [--file course.json]',
       'list-courses',
       'get-course <courseId>',
@@ -138,6 +139,20 @@ try {
       const { status, data } = await api('POST', '/courses', payload, session);
       if (data.ok) {
         const next = { ...session, last_course_id: data.course_id };
+        if (data.guest_session) next.guest_session = data.guest_session;
+        if (data.claim_url) next.claim_url = data.claim_url;
+        saveSession(next);
+      }
+      emit(data, status >= 400 ? 1 : 0);
+      break;
+    }
+
+    case 'bundle': {
+      const payload = readJsonInput(flags.file);
+      const { status, data } = await api('POST', '/bundle', payload, session);
+      if (data.ok) {
+        const next = { ...session };
+        if (data.course_id) next.last_course_id = data.course_id;
         if (data.guest_session) next.guest_session = data.guest_session;
         if (data.claim_url) next.claim_url = data.claim_url;
         saveSession(next);

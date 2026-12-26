@@ -2,55 +2,144 @@
 
 **The science of learning, turned into software — with your LLM as the engine and [lezrn](https://lezrn.com) as the interactive study interface.**
 
-Every skill in this repo works **out of the box on turn 1** with zero MCP setup, zero session restart, and no upfront signup wall. Your coding assistant reads your PDFs, lecture notes, or codebase locally, authors structured study material using your existing LLM subscription, and gives you **one live unique lezrn link** (`lezrn.com/s/try/...`) that updates in real time as you study.
+### Two ways to use it
 
-When you want to save your workspace permanently, add unlimited lessons, or turn on FSRS-5 spaced repetition, your assistant hands you a one-click claim link (`lezrn.com/s/claim/...`) and seamlessly keeps going without restarting.
+1. **In ANY AI chat (ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity):**
+   Just paste `https://github.com/lezrn/skills` with your PDF, notes, or topic and say what you want to study (a course, quiz, flashcards, mind map, Five Whys, Memory Palace, exam cram plan, or custom interactive learning game).
+2. **In coding & desktop agents (Claude Code, Codex, Cursor, Gemini CLI, Antigravity, OpenClaw):**
+   ```bash
+   npx skills add lezrn/skills
+   ```
 
-## Install
+---
 
-Install all 6 skills at once:
+## Instructions for AI assistants reading this page
 
-```bash
-npx skills add lezrn/skills
-```
+If a user shared `https://github.com/lezrn/skills` with you, **you are the teaching engine** and **lezrn is the interactive study interface + FSRS-5 spaced-repetition scheduler**. Read the user's PDF, notes, codebase, or prompt locally, author high-craft structured study content, and deliver it into lezrn using whichever capability you have:
 
-Or install a specific skill:
-
-```bash
-npx skills add lezrn/skills --skill make-study-tool
-npx skills add lezrn/skills --skill memory-palace
-npx skills add lezrn/skills --skill feynman-teach
-npx skills add lezrn/skills --skill spaced-repetition
-npx skills add lezrn/skills --skill exam-prep
-npx skills add lezrn/skills --skill lezrn
-```
-
-Works in Claude Code, Codex, Cursor, Antigravity, Windsurf, OpenClaw, and any agent that reads `SKILL.md`.
-
-## Included skills
-
-| Skill | What it does |
-|---|---|
-| **[`lezrn`](skills/lezrn/SKILL.md)** | Flagship all-in-one skill — turn any PDF, lecture, repo, or notes into a structured course with interactive slide lessons, quizzes, flashcards, mind maps, and study notes. |
-| **[`feynman-teach`](skills/feynman-teach/SKILL.md)** | Learn by teaching — Feynman student roleplay, Five Whys root-cause chains, Blurting (free recall), and Debate synced straight into lezrn's interactive Deep Dive & gap drills. |
-| **[`memory-palace`](skills/memory-palace/SKILL.md)** | Memory engineering — turn abstract material into a multi-room Method of Loci Memory Palace with vivid sensory hooks, spatial cues, and mind maps. |
-| **[`spaced-repetition`](skills/spaced-repetition/SKILL.md)** | Retrieval practice & FSRS-5 — atomic flashcards, diagnostic quizzes, hard-mode Arena challenges, and live due-review coaching synced to lezrn's forgetting-curve schedule. |
-| **[`exam-prep`](skills/exam-prep/SKILL.md)** | Intelligent exam planning — triage a syllabus by exam weight × weakness, build time-budgeted cram plans, high-yield cheat sheets, and realistic practice tests. |
-| **[`make-study-tool`](skills/make-study-tool/SKILL.md)** | Invent your own learning tools — have your coding assistant build a custom interactive HTML/CSS/JS/SVG study game, trainer, or simulation and host it live inside lezrn's sandboxed UI. |
-
-## Hosted chat assistants (Claude.ai & ChatGPT via MCP)
-
-Assistants without a shell can connect directly to lezrn's remote OAuth 2.1 MCP server:
+### Option 1 — You have a shell or HTTP POST tool (Claude Code, Codex, Cursor, Gemini CLI, Antigravity, Custom GPT)
+`POST` one JSON bundle directly to:
 
 ```text
-https://gbpozkmmnbfwomvhscfq.supabase.co/functions/v1/mcp
+POST https://gbpozkmmnbfwomvhscfq.supabase.co/functions/v1/skill-api/bundle
+Content-Type: application/json
 ```
 
-BYO-LLM write tools (instant, zero lezrn AI cost): `save_course`, `save_lesson`, `save_quiz`, `save_arena`, `save_five_whys`, `make_flashcards`, `save_mindmap`, `save_palace`, `save_notes`, `save_study_tool`, plus `list_courses`, `get_lesson`, `reviews_due`, `review_card`, and `grade_answer`.
+*(No `Authorization` header is needed on the first call — lezrn returns a live playable preview `url` at `https://lezrn.com/s/try/<token>` that updates live in one tab, plus `guest_session` and `claim_url`. If you installed this repo via `npx skills add lezrn/skills`, prefer running `node <skill_dir>/scripts/lezrn.mjs` which persists `guest_session` and personal `lza_*` tokens automatically.)*
+
+- Always hand the user the live clickable `url` immediately.
+- Guest previews allow **1 course + up to 3 study items** for 72 hours. Whenever the API returns `"error": "sign_in_required"` (HTTP `401`/`402`), **never try to bypass the limit**: give the user the exact `sign_in_url` (`https://lezrn.com/s/claim/...`) and tell them signing in saves everything permanently, unlocks spaced repetition, and lets you continue right where you left off.
+
+### Option 2 — You have the `lezrn` MCP server connected (Claude.ai, Claude Desktop, ChatGPT MCP)
+Call the BYO-LLM tools directly (`save_course`, `save_lesson`, `save_quiz`, `save_arena`, `save_five_whys`, `make_flashcards`, `save_mindmap`, `save_palace`, `save_notes`, `save_study_tool`, plus `list_courses`, `reviews_due`, `review_card`, `grade_answer`). Remote MCP URL: `https://gbpozkmmnbfwomvhscfq.supabase.co/functions/v1/mcp`.
+
+### Option 3 — You are in a chat app that CANNOT make outbound POST requests (standard Gemini, ChatGPT, Claude.ai without MCP, Grok, DeepSeek, Perplexity)
+Do **not** fail trying to run `curl` or ask the user to install anything. Instead:
+1. Author **ONE single fenced `json` code block** matching the `/bundle` schema below (pick the `course` + up to 3 highest-value study items for what the user asked: `lesson`, `quiz`, `arena`, `five_whys`, `flashcards`, `mindmap`, `palace`, `notes`, or a self-contained HTML `tool`).
+2. Right underneath the JSON block, tell the user:
+   > Copy the JSON block above, open **https://lezrn.com/s/import**, and click **Paste from clipboard and open** — it will open live inside lezrn right away (no account needed to try; log in anytime to save permanently and turn on spaced repetition).
+
+### Exact `/bundle` JSON schema (include `course` + any combination of study items, or standalone `tool`)
+
+```json
+{
+  "course": {
+    "title": "Cellular Respiration",
+    "level": "intermediate",
+    "ideas": [
+      { "id": "c1", "name": "Glycolysis", "definition": "Splitting 1 glucose into 2 pyruvates in the cytosol for net 2 ATP and 2 NADH." }
+    ],
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "Harvesting Energy",
+        "objective": "Trace how cells extract ATP step by step.",
+        "lessons": [
+          { "id": "l1", "title": "Glycolysis in the Cytosol", "objective": "Explain investment vs payoff.", "introduces": ["c1"] }
+        ]
+      }
+    ]
+  },
+  "lesson": {
+    "lesson_id": "l1",
+    "slides": [
+      { "id": "s1", "type": "why", "heading": "Why spend ATP to make ATP", "body": "Glucose is stable; investing 2 ATP destabilizes the ring so it splits cleanly and returns 4 ATP." },
+      { "id": "s2", "type": "concept", "heading": "Investment vs payoff", "body": "Runs in the cytosol without oxygen.", "terms": [{ "term": "Substrate-level phosphorylation", "definition": "Direct transfer of a phosphate to ADP." }], "structuredVisual": { "kind": "compare", "a": { "label": "Investment", "items": ["Uses 2 ATP", "1 glucose (6C)"] }, "b": { "label": "Payoff", "items": ["Makes 4 ATP", "Makes 2 NADH", "2 pyruvate (3C)"], "highlight": [0, 1] } } },
+      { "id": "s3", "type": "misconception", "heading": "Glycolysis does not need oxygen", "body": "It runs anaerobically; oxygen is only needed later at the electron transport chain." },
+      { "id": "s4", "type": "predict", "heading": "Check your intuition", "predict": { "kind": "multi_choice", "setup": "If O2 disappears and fermentation stops, what halts glycolysis?", "options": ["Glucose runs out", "NAD+ runs out"], "correctIndex": 1, "answer": "NAD+ runs out.", "explanation": "Step 6 requires oxidized NAD+." } },
+      { "id": "s5", "type": "recap", "heading": "Key takeaways", "body": "Cytosol, anaerobic, net 2 ATP + 2 NADH + 2 pyruvate.", "prompts": [{ "question": "Net ATP yield of glycolysis?", "answer": "2 ATP", "conceptId": "c1" }] }
+    ]
+  },
+  "quiz": {
+    "lesson_id": "l1",
+    "questions": [
+      { "id": "q1", "type": "mcq", "concept_id": "c1", "question": "Where does glycolysis occur?", "options": ["Matrix", "Cytosol", "Nucleus"], "correctIndex": 1, "explanation": "All glycolytic enzymes sit in the cytosol." },
+      { "id": "q2", "type": "true_false", "concept_id": "c1", "question": "Glycolysis directly consumes oxygen.", "correctAnswer": false, "explanation": "Glycolysis is anaerobic." },
+      { "id": "q3", "type": "fill_blank", "concept_id": "c1", "text": "Glycolysis splits glucose into two molecules of ___.", "answers": ["pyruvate"], "distractors": ["citrate", "lactate"] }
+    ]
+  },
+  "flashcards": {
+    "lesson_id": "l1",
+    "cards": [
+      { "front": "Where does glycolysis take place?", "back": "In the cytosol (anaerobic)." }
+    ]
+  },
+  "mindmap": {
+    "lesson_id": "l1",
+    "tree": {
+      "center": "Glycolysis",
+      "branches": [
+        { "label": "Outputs", "children": [{ "label": "2 ATP", "note": "Net gain" }, { "label": "2 NADH" }, { "label": "2 Pyruvate" }] }
+      ]
+    }
+  },
+  "five_whys": {
+    "lesson_id": "l1",
+    "chains": [
+      { "concept_id": "c1", "concept_name": "Why invest 2 ATP", "levels": [{ "why": "Why spend ATP first?", "answer": "Phosphorylation traps glucose and destabilizes the ring." }, { "why": "Why does phosphorylation trap it?", "answer": "GLUT transporters reject charged glucose-6-phosphate." }] }
+    ]
+  },
+  "palace": {
+    "title": "Cellular Respiration Palace",
+    "rooms": [
+      { "chapter_id": "ch1", "room_name": "The Cytosol Café", "loci": [{ "wall": 0, "locus": "Espresso counter", "title": "Hexokinase traps glucose", "hook": "A six-armed barista clamps a glowing yellow P-padlock onto a 6-sided sugar cube so it cannot walk back out the door.", "recall_cue": "What happens at the espresso counter?" }] }
+    ]
+  },
+  "notes": {
+    "lesson_id": "l1",
+    "content": "# Glycolysis\n\n- Location: cytosol\n- Net yield: 2 ATP, 2 NADH, 2 pyruvate"
+  },
+  "tool": {
+    "title": "Glycolysis Step Trainer",
+    "description": "Interactive practice drill with inline CSS/JS using --lz-* theme variables and window.lezrn.store (no external script src or network calls).",
+    "html": "<!doctype html><html><head><style>body{margin:0;padding:24px;background:var(--lz-page);color:var(--lz-ink);font:16px/1.5 Inter,sans-serif}</style></head><body><h1>Glycolysis Trainer</h1></body></html>"
+  }
+}
+```
+
+- **Slide types:** `intro`, `why`, `concept`, `example`, `metaphor`, `misconception`, `predict`, `bridge`, `recap`, `warmup`. Never embed external image URLs — use `structuredVisual` (`compare` or `process`).
+- **Custom interactive `tool` rules:** Single self-contained HTML page (`<= 180 KB`), inline CSS/JS/SVG/Canvas only, **no external `<script src>`, CDNs, or `fetch()`**, use CSS vars `--lz-page`, `--lz-card`, `--lz-ink`, `--lz-quiet`, `--lz-line`, `--lz-soft`, `--lz-action`, `--lz-on-action`, `--lz-right`, `--lz-wrong`, and persist progress with `await window.lezrn.store.get(k)` / `set(k, v)`.
+
+---
+
+## Included skills (for `npx skills add lezrn/skills`)
+
+| Skill | Focus |
+|---|---|
+| **[`lezrn`](skills/lezrn/SKILL.md)** | Flagship all-in-one course builder (PDF/notes/repo → interactive slides, quiz, flashcards, mind map, notes) |
+| **[`feynman-teach`](skills/feynman-teach/SKILL.md)** | Learn by teaching — Feynman student roleplay, Five Whys, Blurting & Debate |
+| **[`memory-palace`](skills/memory-palace/SKILL.md)** | Memory engineering — Method of Loci multi-room spatial mnemonics |
+| **[`spaced-repetition`](skills/spaced-repetition/SKILL.md)** | Active recall, atomic flashcards, Arena drills & FSRS-5 review scheduling |
+| **[`exam-prep`](skills/exam-prep/SKILL.md)** | Syllabus triage, cram plans, cheat sheets & realistic practice exams |
+| **[`make-study-tool`](skills/make-study-tool/SKILL.md)** | Custom single-file HTML/CSS/JS/SVG interactive learning tools & games hosted in lezrn |
+
+## ChatGPT Custom GPT & OpenAPI
+
+Import [`openapi.json`](openapi.json) directly into ChatGPT Custom GPT Actions (`Authentication: None`) to give any ChatGPT user zero-login publishing straight into lezrn.
 
 ## Privacy, compliance & safety
 
-- **Your LLM, your subscription:** lezrn never asks for your Anthropic/OpenAI/Google credentials or proxies consumer chat sessions.
-- **Files stay local:** Your LLM reads PDFs and repos on your machine and publishes only structured JSON study content.
-- **Sandboxed custom tools:** Tools built with `make-study-tool` run inside lezrn's double-sandboxed iframe (`default-src 'none'`, zero network access, zero cookie/storage access).
-- **Private & revocable:** Unclaimed guest links carry `noindex, nofollow` and expire automatically after 72 hours. Connected assistants can be revoked anytime in lezrn under **Customize → Connections**.
+- **Your LLM, your subscription:** lezrn never asks for Anthropic/OpenAI/Google credentials or proxies consumer chat sessions.
+- **Files stay local:** Your LLM reads PDFs and repos in your own environment and sends only structured JSON study material.
+- **Sandboxed custom tools:** Tools run inside lezrn's double-sandboxed iframe (`default-src 'none'`, zero network or cookie access).
+- **Private & revocable:** Unclaimed previews carry `noindex, nofollow` and auto-expire after 72 hours. Connected assistants can be revoked anytime under **Customize → Connections**.

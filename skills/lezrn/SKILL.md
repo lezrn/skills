@@ -26,13 +26,19 @@ It stores session state safely in `~/.config/lezrn/session.json` (`0600` permiss
 
 If Node is unavailable, call the REST API directly with `curl` against `https://gbpozkmmnbfwomvhscfq.supabase.co/functions/v1/skill-api` (override with `LEZRN_API_URL` for local dev). See [references/schemas.md](references/schemas.md) for exact endpoints and JSON shapes.
 
-### Path B: Hosted assistants without a shell (Claude.ai, ChatGPT)
+### Path B: Hosted assistants without a shell (Claude.ai, ChatGPT with MCP)
 
 If the `lezrn` MCP tools are available in this session, call them directly:
-- Author & push (instant, zero lezrn AI cost): `save_course`, `save_lesson`, `save_quiz`, `make_flashcards`, `save_mindmap`, `save_notes`
+- Author & push (instant, zero lezrn AI cost): `save_course`, `save_lesson`, `save_quiz`, `save_arena`, `save_five_whys`, `make_flashcards`, `save_mindmap`, `save_palace`, `save_notes`, `save_study_tool`
 - Read & spaced repetition: `list_courses`, `get_lesson`, `reviews_due`, `review_card`, `grade_answer`
 
 If the user is in Claude.ai or ChatGPT and hasn't connected the MCP yet, tell them they can add the remote MCP URL `https://gbpozkmmnbfwomvhscfq.supabase.co/functions/v1/mcp` in their Connectors / Plugins settings.
+
+### Path C: Chat apps without shell or MCP (Gemini, plain ChatGPT/Claude, Grok, DeepSeek, Perplexity)
+
+If you cannot run shell commands or call MCP tools, output **ONE single fenced `json` block** in the `/bundle` format (`{ "course": {...}, "lesson": {...}, "quiz": {...}, ... }`, or standalone `{ "tool": {...} }`) and tell the user:
+
+> Copy the JSON block above, open **https://lezrn.com/s/import**, and click **Paste from clipboard and open** — it opens live inside lezrn right away.
 
 ## Core workflow
 

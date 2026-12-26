@@ -1,0 +1,123 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "lezrn Skill API",
+    "version": "1.0.0",
+    "description": "Turn any PDF, lecture, notes, or topic into an interactive lezrn study workspace (course outline, interactive slide lessons, quizzes, Arena drills, Five Whys, flashcards, mind maps, Memory Palace, notes, and sandboxed interactive study tools). Zero auth required for initial guest previews; returns sign_in_url when guest limits are reached."
+  },
+  "servers": [
+    {
+      "url": "https://gbpozkmmnbfwomvhscfq.supabase.co/functions/v1/skill-api"
+    }
+  ],
+  "paths": {
+    "/status": {
+      "get": {
+        "operationId": "getStatus",
+        "summary": "Check lezrn Skill API capabilities and guest preview limits",
+        "responses": {
+          "200": { "description": "API metadata and limits" }
+        }
+      }
+    },
+    "/bundle": {
+      "post": {
+        "operationId": "publishBundle",
+        "summary": "Publish a complete study bundle (course + slides, quiz, Arena, Five Whys, flashcards, mind map, Memory Palace, notes, or custom interactive tool) in one call and get a live lezrn URL",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "course": {
+                    "type": "object",
+                    "description": "Course spine: { title, level, ideas: [{ id, name, definition }], chapters: [{ id, title, objective, lessons: [{ id, title, objective, introduces }] }] }",
+                    "additionalProperties": true
+                  },
+                  "lesson": {
+                    "type": "object",
+                    "description": "Interactive slide deck: { lesson_id, slides: [{ id, type, heading, body, terms, structuredVisual, predict, prompts }] }",
+                    "additionalProperties": true
+                  },
+                  "quiz": {
+                    "type": "object",
+                    "description": "Interactive quiz: { lesson_id?, chapter_id?, questions: [{ id, type, concept_id?, question, options?, correctIndex?, correctAnswer?, text?, answers?, distractors?, explanation? }] }",
+                    "additionalProperties": true
+                  },
+                  "arena": {
+                    "type": "object",
+                    "description": "Hard-mode application questions: { lesson_id?, chapter_id?, questions: [...] }",
+                    "additionalProperties": true
+                  },
+                  "five_whys": {
+                    "type": "object",
+                    "description": "Deep-dive Five Whys chains: { lesson_id?, chapter_id?, chains: [{ concept_id, concept_name, levels: [{ why, answer }] }] }",
+                    "additionalProperties": true
+                  },
+                  "flashcards": {
+                    "type": "object",
+                    "description": "Atomic flashcards: { lesson_id?, chapter_id?, cards: [{ front, back }] }",
+                    "additionalProperties": true
+                  },
+                  "mindmap": {
+                    "type": "object",
+                    "description": "Drawable mind map tree: { lesson_id?, chapter_id?, tree: { center, branches: [{ label, note?, children: [{ label, note? }] }] } }",
+                    "additionalProperties": true
+                  },
+                  "palace": {
+                    "type": "object",
+                    "description": "Memory Palace spatial loci: { title, rooms: [{ chapter_id, room_name, loci: [{ wall, locus, title, hook, recall_cue? }] }] }",
+                    "additionalProperties": true
+                  },
+                  "notes": {
+                    "type": "object",
+                    "description": "Markdown study notes: { lesson_id?, chapter_id?, content }",
+                    "additionalProperties": true
+                  },
+                  "tool": {
+                    "type": "object",
+                    "description": "Self-contained interactive HTML/CSS/JS study tool (no external URLs/scripts, uses --lz-* CSS vars and window.lezrn.store): { title, description, html, prompt? }",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created live preview or saved to signed-in library; returns url and claim_url" },
+          "402": { "description": "Guest limit reached; returns sign_in_url to hand to the user" }
+        }
+      }
+    },
+    "/tools": {
+      "post": {
+        "operationId": "publishStudyTool",
+        "summary": "Publish a standalone custom interactive HTML/CSS/JS study tool and get a live playable lezrn URL",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "description", "html"],
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "prompt": { "type": "string" },
+                  "html": { "type": "string", "description": "Self-contained HTML document with inline CSS/JS and no external script src" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Live sandboxed study tool created; returns url and claim_url" },
+          "402": { "description": "Guest limit reached; returns sign_in_url" }
+        }
+      }
+    }
+  }
+}
